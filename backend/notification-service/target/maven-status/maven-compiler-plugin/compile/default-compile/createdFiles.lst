@@ -1,0 +1,2 @@
+com\ticketing\notification\controller\NotificationEventController.class
+com\ticketing\notification\event\BookingConfirmedEvent.class

@@ -1,0 +1,6 @@
+com\ticketing\booking\entity\OutboxEvent.class
+com\ticketing\booking\controller\InternalBookingController.class
+com\ticketing\booking\service\OutboxRelayService.class
+com\ticketing\booking\entity\Booking.class
+com\ticketing\booking\service\BookingSettlementService.class
+com\ticketing\booking\service\SeatHoldExpiryService.class
