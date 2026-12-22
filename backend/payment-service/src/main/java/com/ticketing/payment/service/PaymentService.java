@@ -5,6 +5,7 @@ import com.ticketing.payment.dto.PaymentRequest;
 import com.ticketing.payment.dto.PaymentResponse;
 import com.ticketing.payment.repository.PaymentRepository;
 import java.util.Optional;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,9 +30,8 @@ public class PaymentService {
     public PaymentService(
             RestClient.Builder builder,
             PaymentRepository paymentRepository,
-            @Value("${services.booking.url:http://localhost:8081}") String bookingUrl
-    ) {
-        this.bookingClient = builder.baseUrl(bookingUrl).build();
+            @Value("${services.booking.url:http://localhost:8081}") String bookingUrl) {
+        this.bookingClient = builder.baseUrl(Objects.requireNonNull(bookingUrl, "bookingUrl")).build();
         this.paymentRepository = paymentRepository;
     }
 
@@ -55,7 +55,7 @@ public class PaymentService {
         try {
             bookingClient.post()
                     .uri("/internal/bookings/{bookingRef}/confirm", request.bookingRef())
-                    .contentType(MediaType.APPLICATION_JSON)
+                    .contentType(MediaType.parseMediaType("application/json"))
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException ex) {
@@ -63,18 +63,15 @@ public class PaymentService {
                     "Booking confirmation rejected for bookingRef={} status={}",
                     request.bookingRef(),
                     ex.getStatusCode(),
-                    ex
-            );
+                    ex);
             throw new ResponseStatusException(
                     ex.getStatusCode(),
-                    "Booking settlement rejected: " + ex.getResponseBodyAsString()
-            );
+                    "Booking settlement rejected: " + ex.getResponseBodyAsString());
         } catch (Exception ex) {
             log.error("Failed to reach booking-service for bookingRef={}", request.bookingRef(), ex);
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
-                    "Unable to confirm booking with booking-service"
-            );
+                    "Unable to confirm booking with booking-service");
         }
 
         String paymentId = "pay_" + UUID.randomUUID().toString().substring(0, 8);
@@ -88,8 +85,7 @@ public class PaymentService {
                 request.bookingRef(),
                 request.amountCents(),
                 currency,
-                "SUCCEEDED"
-        );
+                "SUCCEEDED");
 
         try {
             PaymentRecord saved = paymentRepository.saveAndFlush(record);
@@ -109,8 +105,7 @@ public class PaymentService {
                 record.getPaymentId(),
                 record.getBookingRef(),
                 record.getAmountCents(),
-                record.getStatus()
-        );
+                record.getStatus());
     }
 
     private String normalizeKey(String idempotencyKey) {
